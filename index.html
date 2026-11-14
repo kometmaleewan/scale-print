@@ -1,0 +1,1103 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>แปลงสเกลแบบ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<style>
+:root{
+  --bg:#f3f2ee; --panel:#ffffff; --soft:#f7f6f2; --ink:#1c1c1a; --muted:#6b6a64; --line:#e3e1da;
+  --accent:#b5461a; --accent-soft:#f8e7df; --ok:#17733a; --ok-soft:#e3f3e8; --warn:#9a5b06; --warn-soft:#fbf0dc;
+  --err:#b42318; --stage:#2f2f2d; --paper:#ffffff;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#161615; --panel:#1f1f1d; --soft:#272725; --ink:#ecebe6; --muted:#a3a29b; --line:#34332f;
+    --accent:#e2723f; --accent-soft:#3a2419; --ok:#5cc47f; --ok-soft:#173022; --warn:#e0a440; --warn-soft:#33270f;
+    --err:#f07167; --stage:#0f0f0e;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#161615; --panel:#1f1f1d; --soft:#272725; --ink:#ecebe6; --muted:#a3a29b; --line:#34332f;
+  --accent:#e2723f; --accent-soft:#3a2419; --ok:#5cc47f; --ok-soft:#173022; --warn:#e0a440; --warn-soft:#33270f;
+  --err:#f07167; --stage:#0f0f0e;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:17px;margin:0;font-weight:600}
+header p{margin:0;color:var(--muted);font-size:12.5px}
+.logo{width:34px;height:34px;border-radius:8px;background:var(--accent);display:grid;place-items:center;color:#fff;flex:none}
+main{display:grid;grid-template-columns:380px 1fr;height:calc(100vh - 57px)}
+aside{overflow:auto;padding:12px;border-right:1px solid var(--line)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.card h2{font-size:14px;margin:0 0 8px;font-weight:600;display:flex;align-items:center;gap:8px}
+.num{width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;display:grid;place-items:center;flex:none}
+.hint{color:var(--muted);font-size:12.5px;margin:4px 0 8px}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.row label,.row span{font-size:13px}
+input[type=number],input[type=text],select{font:inherit;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:7px;padding:5px 8px;min-width:0}
+input[type=number]{width:90px}
+select{padding-right:4px}
+.btn{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:7px;padding:5px 11px;cursor:pointer}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.big{width:100%;padding:10px;font-size:15px;font-weight:600}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:6px}
+.seg button{flex:1;font:inherit;font-size:12.5px;border:0;background:var(--soft);color:var(--ink);padding:6px 4px;cursor:pointer;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--accent);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.chips button{font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:20px;padding:2px 10px;cursor:pointer}
+.chips button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.drop{display:block;border:1.5px dashed var(--line);border-radius:9px;padding:14px;text-align:center;cursor:pointer;background:var(--soft)}
+.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop input{display:none}
+.drop small{display:block;color:var(--muted);font-size:12px}
+.status{font-size:12.5px;border-radius:7px;padding:6px 9px;margin-top:8px}
+.status.ok{background:var(--ok-soft);color:var(--ok)}
+.status.warn{background:var(--warn-soft);color:var(--warn)}
+.status.err{background:var(--warn-soft);color:var(--err)}
+.status:empty{display:none}
+.hidden{display:none!important}
+.check{display:flex;gap:7px;align-items:flex-start;font-size:13px;margin:5px 0}
+.check input{margin-top:4px}
+details summary{cursor:pointer;font-weight:600;font-size:14px}
+#preview{width:100%;height:230px;display:block;background:var(--soft);border-radius:8px;border:1px solid var(--line)}
+.tips{font-size:12.5px;color:var(--muted);margin:8px 0 0;padding-left:18px}
+.tips b{color:var(--ink)}
+#stage{position:relative;background:var(--stage);overflow:hidden;min-height:300px}
+#view{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.toolbar{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;z-index:2;pointer-events:none}
+.toolbar .btn{pointer-events:auto;background:rgba(30,30,28,.85);color:#eee;border-color:#555;backdrop-filter:blur(4px)}
+.toolbar .btn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+#toolHint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(20,20,18,.88);color:#fff;padding:6px 14px;border-radius:20px;font-size:13px;z-index:2;max-width:calc(100% - 32px);text-align:center}
+#toolHint:empty{display:none}
+#empty{position:absolute;inset:0;display:grid;place-items:center;color:#aaa;text-align:center;padding:16px;pointer-events:none}
+#empty b{color:#eee;font-size:16px}
+.mono{font-variant-numeric:tabular-nums}
+@media (max-width:820px){
+  main{grid-template-columns:1fr;height:auto}
+  aside{border-right:0;order:2}
+  #stage{order:1;height:62vh}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2m1-5 2 2m1-5 2 2"/></svg></div>
+  <div><h1>แปลงสเกลแบบ</h1><p>ปรับแบบสถาปัตย์ / ตกแต่งภายใน ให้ปริ้นออกมาตรงสเกลจริงบนกระดาษทุกขนาด</p></div>
+</header>
+<main>
+<aside>
+  <section class="card">
+    <h2><span class="num">1</span>เลือกไฟล์แบบ</h2>
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.bmp,.dxf,.dwg,image/*,application/pdf">
+      <b>ลากไฟล์มาวาง</b> หรือคลิกเพื่อเลือก
+      <small>PDF · JPG / PNG · DXF (DWG ให้ Save As เป็น DXF ก่อน)</small>
+    </label>
+    <div id="fileInfo" class="status"></div>
+    <div id="pageRow" class="row hidden"><label for="pageSel">หน้า</label><select id="pageSel"></select></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">2</span>บอกขนาดจริงของแบบ</h2>
+    <div class="seg" id="calibModes">
+      <button data-mode="points">วัดจาก 2 จุด</button>
+      <button data-mode="origscale">รู้สเกลเดิมของ PDF</button>
+      <button data-mode="units">หน่วยในไฟล์ CAD</button>
+    </div>
+    <div data-pane="points">
+      <p class="hint">คลิก 2 จุดบนแบบที่รู้ระยะจริง เช่น ความยาวผนังหรือเส้นบอกระยะ ยิ่งระยะยาวยิ่งแม่น (กด Shift ค้างไว้เพื่อล็อกแนวตรง)</p>
+      <button id="btnCalib" class="btn">เริ่มวัด 2 จุด</button>
+      <div id="calibInput" class="hidden">
+        <div class="row"><label for="calibLen">ระยะจริงระหว่าง 2 จุด</label></div>
+        <div class="row">
+          <input id="calibLen" type="number" step="any" min="0" placeholder="เช่น 4.00">
+          <select id="calibUnit"><option value="m">ม.</option><option value="cm">ซม.</option><option value="mm">มม.</option></select>
+          <button id="btnCalibOk" class="btn primary">ใช้ค่านี้</button>
+        </div>
+      </div>
+    </div>
+    <div data-pane="origscale" class="hidden">
+      <p class="hint">ใช้เมื่อ PDF ถูก export มาตามขนาดกระดาษจริง (เช่น Plot จาก AutoCAD ที่ 1:100 บน A3) และคุณรู้ว่าเป็นสเกลอะไร</p>
+      <div class="row"><span>PDF นี้เป็นสเกล 1 :</span><input id="origScale" type="number" min="0" step="any" placeholder="100"></div>
+    </div>
+    <div data-pane="units" class="hidden">
+      <p class="hint">1 หน่วยในไฟล์ CAD เท่ากับ</p>
+      <select id="dxfUnit">
+        <option value="mm">มิลลิเมตร (mm)</option><option value="cm">เซนติเมตร (cm)</option><option value="m">เมตร (m)</option>
+        <option value="in">นิ้ว (inch)</option><option value="ft">ฟุต (feet)</option>
+      </select>
+    </div>
+    <div id="calibStatus" class="status"></div>
+    <div class="row" style="margin-top:8px"><button id="btnMeasure" class="btn">วัดระยะเพื่อตรวจสอบ</button><span id="measureOut" class="mono"></span></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">3</span>สเกลที่ต้องการปริ้น</h2>
+    <div class="row"><span style="font-size:16px">1 :</span><input id="scaleIn" type="number" min="0.01" step="any" value="50" style="width:110px;font-size:16px"></div>
+    <div class="chips" id="scaleChips"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">4</span>กระดาษ</h2>
+    <div class="row">
+      <select id="paper"></select>
+      <span id="customWrap" class="hidden"><input id="customW" type="number" value="300" step="any"> × <input id="customH" type="number" value="600" step="any"> มม.</span>
+    </div>
+    <div class="seg" id="orientSeg">
+      <button data-v="auto">อัตโนมัติ</button><button data-v="portrait">แนวตั้ง</button><button data-v="landscape">แนวนอน</button>
+    </div>
+    <div class="row"><label for="margin">ขอบกระดาษ</label><input id="margin" type="number" value="10" min="0" step="any"><span>มม.</span></div>
+    <label class="check"><input type="checkbox" id="showInfo" checked><span>ใส่แถบสเกล + ไม้บรรทัดตรวจสอบ 100 มม. ไว้ใต้แบบ</span></label>
+    <label class="check"><input type="checkbox" id="tiling" checked><span>ถ้าแบบใหญ่กว่ากระดาษ ให้แบ่งพิมพ์หลายแผ่นแล้วนำมาต่อกัน</span></label>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">5</span>พื้นที่ที่จะพิมพ์</h2>
+    <div class="row"><button id="btnCrop" class="btn">ลากเลือกเฉพาะบางส่วน</button><button id="btnCropClear" class="btn">ใช้ทั้งแบบ</button></div>
+    <div id="cropInfo" class="hint" style="margin:0"></div>
+  </section>
+
+  <section class="card">
+    <details id="compBox">
+      <summary>ชดเชยเครื่องพิมพ์ (ถ้าปริ้นแล้วยังเพี้ยน)</summary>
+      <p class="hint">เครื่องพิมพ์บางเครื่องพิมพ์ยืด/หดเล็กน้อย ให้พิมพ์ไฟล์ทดสอบที่ “ขนาดจริง 100%” แล้ววัดเส้น 100 มม. ด้วยไม้บรรทัด จากนั้นกรอกค่าที่วัดได้</p>
+      <button id="btnTest" class="btn">ดาวน์โหลดไฟล์ทดสอบเครื่องพิมพ์</button>
+      <div class="row"><span>แนวนอนวัดได้</span><input id="measX" type="number" step="0.1" value="100"><span>มม.</span></div>
+      <div class="row"><span>แนวตั้งวัดได้</span><input id="measY" type="number" step="0.1" value="100"><span>มม.</span></div>
+      <div id="compInfo" class="hint" style="margin:0"></div>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">6</span>ตัวอย่างและดาวน์โหลด</h2>
+    <canvas id="preview"></canvas>
+    <div id="layoutInfo" class="status"></div>
+    <button id="btnExport" class="btn primary big" style="margin-top:10px" disabled>ดาวน์โหลด PDF ตรงสเกล</button>
+    <ul class="tips">
+      <li>ตอนสั่งพิมพ์ให้เลือก <b>ขนาดจริง / Actual size / 100%</b> เท่านั้น</li>
+      <li><b>ห้ามเลือก</b> “Fit to page”, “Shrink oversized pages”, “Scale to fit”</li>
+      <li>ตั้งขนาดกระดาษในเครื่องพิมพ์ให้ตรงกับที่เลือกไว้ที่นี่</li>
+      <li>ปริ้นแล้วเอาไม้บรรทัดวัดเส้น 100 มม. ใต้แบบ ถ้าได้ 100 มม. พอดีแปลว่าสเกลถูกต้อง</li>
+    </ul>
+  </section>
+</aside>
+
+<section id="stage">
+  <div class="toolbar">
+    <button class="btn on" data-tool="pan">เลื่อน / ซูม</button>
+    <button class="btn" data-tool="calib">วัด 2 จุดปรับเทียบ</button>
+    <button class="btn" data-tool="measure">วัดระยะ</button>
+    <button class="btn" data-tool="crop">เลือกพื้นที่</button>
+    <button class="btn" id="btnFit">พอดีจอ</button>
+  </div>
+  <canvas id="view"></canvas>
+  <div id="empty"><div><b>ยังไม่มีแบบ</b><br>เลือกไฟล์ PDF, รูปภาพ หรือ DXF ทางซ้าย หรือลากมาวางที่นี่</div></div>
+  <div id="toolHint"></div>
+</section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const MM2PT = 72 / 25.4;
+const FOOTER_MM = 16;
+const PAPERS = {
+  A0:[841,1189], A1:[594,841], A2:[420,594], A3:[297,420], A4:[210,297], A5:[148,210],
+  B3:[353,500], B4:[250,353], Letter:[215.9,279.4], Legal:[215.9,355.6], Tabloid:[279.4,431.8]
+};
+const SCALES = [1,2,5,10,15,20,25,30,40,50,75,100,125,150,200,250,300,400,500,750,1000,1250,1500,2000,2500,5000];
+const CHIPS = [1,5,10,20,25,50,75,100,200,500];
+const UNIT_MM = {mm:1, cm:10, m:1000, in:25.4, ft:304.8};
+const INSUNITS = {1:'in', 2:'ft', 4:'mm', 5:'cm', 6:'m'};
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+const st = {
+  src: null,          // loaded drawing; W,H in source units, y pointing down
+  calibMode: 'points',
+  calib: null,        // {factor (mm real per unit), a, b, page}
+  pending: null,      // two clicked points awaiting real length
+  origScale: null,
+  dxfUnit: 'mm',
+  crop: null,
+  view: {s:1, ox:0, oy:0},
+  tool: 'pan',
+  pts: [],
+  measure: null,
+  hover: null, shift: false,
+  dragRect: null,
+};
+
+/* ---------- prefs ---------- */
+const PREF_IDS = ['scaleIn','paper','margin','showInfo','tiling','measX','measY','customW','customH'];
+function savePrefs(){
+  try{
+    const p = {orient: getOrient()};
+    PREF_IDS.forEach(id => { const el = $(id); p[id] = el.type === 'checkbox' ? el.checked : el.value; });
+    localStorage.setItem('scaleprint-prefs', JSON.stringify(p));
+  }catch(e){}
+}
+function loadPrefs(){
+  try{
+    const p = JSON.parse(localStorage.getItem('scaleprint-prefs') || 'null');
+    if(!p) return;
+    PREF_IDS.forEach(id => { if(p[id] === undefined) return; const el = $(id); if(el.type === 'checkbox') el.checked = p[id]; else el.value = p[id]; });
+    if(p.orient) setSeg('orientSeg', p.orient);
+  }catch(e){}
+}
+
+/* ---------- helpers ---------- */
+const num = (id, def) => { const v = parseFloat($(id).value); return isFinite(v) ? v : def; };
+const dist = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
+function fmtLen(mm){
+  const a = Math.abs(mm);
+  if(a >= 1000) return (mm/1000).toFixed(a >= 100000 ? 1 : 2) + ' ม.';
+  if(a >= 10) return (mm/10).toFixed(1) + ' ซม.';
+  return mm.toFixed(1) + ' มม.';
+}
+const fmtNum = v => (+v.toFixed(2)).toString();
+const ascii = s => String(s).replace(/[^\x20-\x7E]/g, '').trim();
+function setStatus(el, text, kind){ el.textContent = text || ''; el.className = 'status' + (kind ? ' ' + kind : ''); }
+function setSeg(id, v){ document.querySelectorAll('#' + id + ' button').forEach(b => b.classList.toggle('on', (b.dataset.v || b.dataset.mode) === v)); }
+const getOrient = () => (document.querySelector('#orientSeg button.on') || {dataset:{v:'auto'}}).dataset.v;
+function getScale(){ const v = num('scaleIn', 0); return v > 0 ? v : null; }
+function getPaper(){
+  const key = $('paper').value;
+  if(key === 'custom') return {name:'Custom', w:Math.max(20, num('customW', 300)), h:Math.max(20, num('customH', 600))};
+  const [w, h] = PAPERS[key]; return {name:key, w, h};
+}
+function getComp(){
+  const f = v => (v >= 80 && v <= 120) ? 100 / v : 1;
+  return {x: f(num('measX', 100)), y: f(num('measY', 100))};
+}
+function mmPerUnit(){
+  if(!st.src) return null;
+  if(st.calibMode === 'points') return st.calib ? st.calib.factor : null;
+  if(st.calibMode === 'origscale') return (st.src.type === 'pdf' && st.origScale > 0) ? (25.4/72) * st.origScale : null;
+  if(st.calibMode === 'units') return st.src.type === 'dxf' ? UNIT_MM[st.dxfUnit] : null;
+  return null;
+}
+const downloadsCap = (window.claude && window.claude.use) ? window.claude.use('downloads').catch(() => null) : Promise.resolve(null);
+async function downloadBytes(bytes, name){
+  const blob = new Blob([bytes], {type:'application/pdf'});
+  const dl = await downloadsCap;
+  if(dl){
+    try{ await dl.save({filename:name, data:blob}); }
+    catch(err){ if(err && err.code !== 'declined') alert('บันทึกไฟล์ไม่สำเร็จ: ' + (err.message || err.code)); }
+    return;
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+/* ---------- DXF ---------- */
+function parseDXF(text){
+  const L = text.split(/\r\n|\n|\r/);
+  const P = [];
+  for(let i = 0; i + 1 < L.length; i += 2){
+    const c = parseInt(L[i], 10);
+    if(isNaN(c)){ i--; continue; }
+    P.push([c, L[i+1].trim()]);
+  }
+  let i = 0;
+  const header = {}, blocks = {}, layers = {};
+  let entities = [];
+  function readEntities(){
+    const out = [];
+    while(i < P.length){
+      const [c, v] = P[i];
+      if(c === 0 && v === 'ENDSEC') return out;
+      if(c === 0){
+        const e = {type:v, g:[]}; i++;
+        while(i < P.length && P[i][0] !== 0){ e.g.push(P[i]); i++; }
+        out.push(e);
+      } else i++;
+    }
+    return out;
+  }
+  while(i < P.length){
+    if(P[i][0] === 0 && P[i][1] === 'SECTION'){
+      const name = P[i+1] && P[i+1][1]; i += 2;
+      if(name === 'HEADER'){
+        while(i < P.length && !(P[i][0] === 0 && P[i][1] === 'ENDSEC')){
+          if(P[i][0] === 9 && P[i][1] === '$INSUNITS' && P[i+1]) header.insunits = parseInt(P[i+1][1], 10);
+          i++;
+        }
+      } else if(name === 'TABLES'){
+        for(const e of readEntities()) if(e.type === 'LAYER'){
+          const n = g(e, 2, ''); const col = g(e, 62, 7); const fl = g(e, 70, 0);
+          layers[n] = {hidden: col < 0 || (fl & 1)};
+        }
+      } else if(name === 'BLOCKS'){
+        let cur = null;
+        for(const e of readEntities()){
+          if(e.type === 'BLOCK') cur = {name:gs(e, 2), bx:g(e, 10, 0), by:g(e, 20, 0), ents:[]};
+          else if(e.type === 'ENDBLK'){ if(cur) blocks[cur.name] = cur; cur = null; }
+          else if(cur) cur.ents.push(e);
+        }
+      } else if(name === 'ENTITIES'){
+        entities = entities.concat(readEntities());
+      } else {
+        while(i < P.length && !(P[i][0] === 0 && P[i][1] === 'ENDSEC')) i++;
+      }
+    } else i++;
+  }
+  for(const k in blocks) blocks[k].ents = groupPolylines(blocks[k].ents);
+  entities = groupPolylines(entities);
+  return {header, blocks, layers, entities};
+}
+function g(e, code, def){ for(const [c, v] of e.g) if(c === code) return parseFloat(v); return def; }
+function gs(e, code){ for(const [c, v] of e.g) if(c === code) return v; return ''; }
+function gAll(e, code){ const r = []; for(const [c, v] of e.g) if(c === code) r.push(parseFloat(v)); return r; }
+function groupPolylines(list){
+  const out = [];
+  for(let k = 0; k < list.length; k++){
+    const e = list[k];
+    if(e.type === 'POLYLINE'){
+      e.verts = []; k++;
+      while(k < list.length && list[k].type === 'VERTEX'){ e.verts.push(list[k]); k++; }
+      if(k < list.length && list[k].type !== 'SEQEND') k--;
+      out.push(e);
+    } else if(e.type !== 'VERTEX' && e.type !== 'SEQEND') out.push(e);
+  }
+  return out;
+}
+const mat = {
+  mul:(m, n) => [m[0]*n[0]+m[2]*n[1], m[1]*n[0]+m[3]*n[1], m[0]*n[2]+m[2]*n[3], m[1]*n[2]+m[3]*n[3], m[0]*n[4]+m[2]*n[5]+m[4], m[1]*n[4]+m[3]*n[5]+m[5]],
+  t:(x, y) => [1,0,0,1,x,y],
+  s:(x, y) => [x,0,0,y,0,0],
+  r:(deg) => { const a = deg*Math.PI/180, c = Math.cos(a), s = Math.sin(a); return [c,s,-s,c,0,0]; },
+};
+function arcPts(cx, cy, r, a0, a1, out){
+  const sweep = a1 - a0;
+  const n = Math.max(8, Math.ceil(Math.abs(sweep) / (Math.PI/36)));
+  for(let k = 0; k <= n; k++){ const a = a0 + sweep*k/n; out.push(cx + r*Math.cos(a), cy + r*Math.sin(a)); }
+}
+function bulgePts(x1, y1, x2, y2, b, out){
+  const th = 4*Math.atan(b), dx = x2-x1, dy = y2-y1, d = Math.hypot(dx, dy);
+  if(d === 0) return;
+  const r = d / (2*Math.sin(th/2)), h = r*Math.cos(th/2);
+  const cx = (x1+x2)/2 - h*dy/d, cy = (y1+y2)/2 + h*dx/d;
+  const rr = Math.hypot(x1-cx, y1-cy), a1 = Math.atan2(y1-cy, x1-cx);
+  const n = Math.max(4, Math.ceil(Math.abs(th) / (Math.PI/36)));
+  for(let k = 1; k <= n; k++){ const a = a1 + th*k/n; out.push(cx + rr*Math.cos(a), cy + rr*Math.sin(a)); }
+}
+function vertsToPts(vs, closed){
+  const out = [];
+  if(!vs.length) return out;
+  out.push(vs[0].x, vs[0].y);
+  const n = vs.length, segs = closed ? n : n - 1;
+  for(let k = 0; k < segs; k++){
+    const a = vs[k], b = vs[(k+1) % n];
+    if(a.b) bulgePts(a.x, a.y, b.x, b.y, a.b, out); else out.push(b.x, b.y);
+  }
+  return out;
+}
+function splinePts(e){
+  const deg = g(e, 71, 3), knots = gAll(e, 40), xs = gAll(e, 10), ys = gAll(e, 20), ws = gAll(e, 41);
+  const out = [];
+  if(xs.length < 2){
+    const fx = gAll(e, 11), fy = gAll(e, 21);
+    for(let k = 0; k < fx.length; k++) out.push(fx[k], fy[k]);
+    return out;
+  }
+  const n = xs.length;
+  if(knots.length !== n + deg + 1){ for(let k = 0; k < n; k++) out.push(xs[k], ys[k]); return out; }
+  const cp = xs.map((x, k) => { const w = ws.length === n ? ws[k] : 1; return [x*w, ys[k]*w, w]; });
+  const t0 = knots[deg], t1 = knots[n], N = Math.max(24, n*10);
+  for(let s = 0; s <= N; s++){
+    const t = t0 + (t1 - t0)*s/N;
+    let k = deg; while(k < n - 1 && t >= knots[k+1]) k++;
+    const d = []; for(let j = 0; j <= deg; j++) d.push(cp[j + k - deg].slice());
+    for(let r = 1; r <= deg; r++) for(let j = deg; j >= r; j--){
+      const den = knots[j+1+k-r] - knots[j+k-deg];
+      const al = den === 0 ? 0 : (t - knots[j+k-deg]) / den;
+      for(let q = 0; q < 3; q++) d[j][q] = (1-al)*d[j-1][q] + al*d[j][q];
+    }
+    const p = d[deg]; out.push(p[0]/p[2], p[1]/p[2]);
+  }
+  return out;
+}
+function dxfToPolys(dxf){
+  const polys = [];
+  const skipped = {};
+  const emit = (pts, m) => {
+    if(pts.length < 4) return;
+    const o = new Float64Array(pts.length);
+    for(let k = 0; k < pts.length; k += 2){ const x = pts[k], y = pts[k+1]; o[k] = m[0]*x + m[2]*y + m[4]; o[k+1] = m[1]*x + m[3]*y + m[5]; }
+    polys.push(o);
+  };
+  const walk = (list, m, depth, top) => {
+    for(const e of list){
+      const layer = gs(e, 8) || '0';
+      if(dxf.layers[layer] && dxf.layers[layer].hidden) continue;
+      if(top && g(e, 67, 0) === 1) continue;
+      const mm = g(e, 230, 1) < 0 ? mat.mul(m, mat.s(-1, 1)) : m;
+      switch(e.type){
+        case 'LINE': emit([g(e,10,0), g(e,20,0), g(e,11,0), g(e,21,0)], m); break;
+        case 'LWPOLYLINE': {
+          const vs = []; let cur = null;
+          for(const [c, v] of e.g){
+            if(c === 10){ cur = {x:parseFloat(v), y:0, b:0}; vs.push(cur); }
+            else if(c === 20 && cur) cur.y = parseFloat(v);
+            else if(c === 42 && cur) cur.b = parseFloat(v);
+          }
+          emit(vertsToPts(vs, g(e, 70, 0) & 1), mm); break;
+        }
+        case 'POLYLINE': {
+          const fl = g(e, 70, 0); if(fl & (16|64)) break;
+          const vs = (e.verts || []).filter(v => !(g(v, 70, 0) & 128)).map(v => ({x:g(v,10,0), y:g(v,20,0), b:g(v,42,0)}));
+          emit(vertsToPts(vs, fl & 1), mm); break;
+        }
+        case 'CIRCLE': { const o = []; arcPts(g(e,10,0), g(e,20,0), g(e,40,0), 0, 2*Math.PI, o); emit(o, mm); break; }
+        case 'ARC': {
+          let a0 = g(e,50,0)*Math.PI/180, a1 = g(e,51,360)*Math.PI/180; if(a1 <= a0) a1 += 2*Math.PI;
+          const o = []; arcPts(g(e,10,0), g(e,20,0), g(e,40,0), a0, a1, o); emit(o, mm); break;
+        }
+        case 'ELLIPSE': {
+          const cx = g(e,10,0), cy = g(e,20,0), mx = g(e,11,1), my = g(e,21,0), ra = g(e,40,1);
+          let t0 = g(e,41,0), t1 = g(e,42,2*Math.PI); if(t1 <= t0) t1 += 2*Math.PI;
+          const n = Math.max(16, Math.ceil((t1-t0)/(Math.PI/36))), o = [];
+          for(let k = 0; k <= n; k++){ const t = t0 + (t1-t0)*k/n, c = Math.cos(t), s = Math.sin(t); o.push(cx + c*mx - s*ra*my, cy + c*my + s*ra*mx); }
+          emit(o, mm); break;
+        }
+        case 'SPLINE': emit(splinePts(e), m); break;
+        case 'INSERT': {
+          const blk = dxf.blocks[gs(e, 2)]; if(!blk || depth > 16) break;
+          const sx = g(e,41,1), sy = g(e,42,sx), rot = g(e,50,0);
+          const cols = Math.max(1, g(e,70,1)), rows = Math.max(1, g(e,71,1)), cs = g(e,44,0), rs = g(e,45,0);
+          const base = g(e, 230, 1) < 0 ? mat.mul(m, mat.s(-1, 1)) : m;
+          for(let r = 0; r < rows; r++) for(let c = 0; c < cols; c++){
+            let M = mat.mul(base, mat.t(g(e,10,0), g(e,20,0)));
+            M = mat.mul(M, mat.r(rot)); M = mat.mul(M, mat.t(c*cs, r*rs));
+            M = mat.mul(M, mat.s(sx, sy)); M = mat.mul(M, mat.t(-blk.bx, -blk.by));
+            walk(blk.ents, M, depth + 1, false);
+          }
+          break;
+        }
+        case 'DIMENSION': { const blk = dxf.blocks[gs(e, 2)]; if(blk && depth <= 16) walk(blk.ents, m, depth + 1, false); break; }
+        default: skipped[e.type] = (skipped[e.type] || 0) + 1;
+      }
+    }
+  };
+  walk(dxf.entities, [1,0,0,1,0,0], 0, true);
+  return {polys, skipped};
+}
+function finishDXF(polys){
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for(const p of polys) for(let k = 0; k < p.length; k += 2){
+    if(p[k] < x0) x0 = p[k]; if(p[k] > x1) x1 = p[k];
+    if(p[k+1] < y0) y0 = p[k+1]; if(p[k+1] > y1) y1 = p[k+1];
+  }
+  const W = Math.max(x1 - x0, 1e-6), H = Math.max(y1 - y0, 1e-6);
+  const path = new Path2D(), boxes = [];
+  for(const p of polys){
+    let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
+    for(let k = 0; k < p.length; k += 2){
+      p[k] -= x0; p[k+1] = y1 - p[k+1];
+      if(p[k] < bx0) bx0 = p[k]; if(p[k] > bx1) bx1 = p[k];
+      if(p[k+1] < by0) by0 = p[k+1]; if(p[k+1] > by1) by1 = p[k+1];
+      k === 0 ? path.moveTo(p[0], p[1]) : path.lineTo(p[k], p[k+1]);
+    }
+    boxes.push([bx0, by0, bx1, by1]);
+  }
+  return {W, H, path, boxes};
+}
+
+/* ---------- loading ---------- */
+async function loadFile(file){
+  const name = file.name, ext = name.split('.').pop().toLowerCase();
+  setStatus($('fileInfo'), 'กำลังเปิดไฟล์…', '');
+  try{
+    if(ext === 'dwg'){
+      setStatus($('fileInfo'), 'ไฟล์ DWG เปิดในเว็บไม่ได้โดยตรง — ใน AutoCAD ให้ Save As → DXF หรือ Plot เป็น PDF แล้วนำมาเปิดที่นี่', 'warn');
+      return;
+    }
+    let src;
+    if(ext === 'dxf'){
+      const text = await file.text();
+      if(text.startsWith('AutoCAD Binary DXF')) throw new Error('เป็น DXF แบบ Binary — กรุณา Save As เป็น DXF แบบ ASCII');
+      const dxf = parseDXF(text);
+      const {polys, skipped} = dxfToPolys(dxf);
+      if(!polys.length) throw new Error('ไม่พบเส้นในไฟล์ DXF (รองรับ Line, Polyline, Arc, Circle, Ellipse, Spline, Block)');
+      const fin = finishDXF(polys);
+      src = {type:'dxf', name, polys, ...fin, detectedUnit: INSUNITS[dxf.header.insunits] || null, skipped};
+    } else if(ext === 'pdf' || file.type === 'application/pdf'){
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const doc = await pdfjsLib.getDocument({data: bytes.slice()}).promise;
+      src = {type:'pdf', name, bytes, doc, pageIndex:0};
+      await loadPdfPage(src, 0);
+    } else {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const url = URL.createObjectURL(new Blob([bytes], {type: file.type || 'image/png'}));
+      const img = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('เปิดรูปไม่ได้')); im.src = url; });
+      src = {type:'image', name, bytes, mime:file.type, base:img, W:img.naturalWidth, H:img.naturalHeight};
+    }
+    st.src = src; st.crop = null; st.pending = null; st.measure = null; st.pts = [];
+    if(st.calib) st.calib = null;
+    setupCalibModes();
+    $('pageRow').classList.toggle('hidden', src.type !== 'pdf' || src.doc.numPages < 2);
+    if(src.type === 'pdf'){
+      $('pageSel').innerHTML = Array.from({length: src.doc.numPages}, (_, k) => `<option value="${k}">${k+1} / ${src.doc.numPages}</option>`).join('');
+    }
+    let info = `เปิดแล้ว: ${name}`;
+    if(src.type === 'dxf'){
+      info += ` · ${src.polys.length.toLocaleString()} เส้น`;
+      const sk = Object.keys(src.skipped).filter(t => /TEXT|HATCH|SOLID|DIM|ATTRIB/.test(t));
+      if(sk.length) info += ` · ไม่แสดง: ${sk.join(', ')}`;
+    }
+    setStatus($('fileInfo'), info, 'ok');
+    $('empty').classList.add('hidden');
+    fitView(); refresh();
+  }catch(err){
+    console.error(err);
+    setStatus($('fileInfo'), 'เปิดไฟล์ไม่ได้: ' + (err.message || err), 'err');
+  }
+}
+async function loadPdfPage(src, idx){
+  const page = await src.doc.getPage(idx + 1);
+  const vp1 = page.getViewport({scale:1});
+  const v = Math.min(4, 4096 / Math.max(vp1.width, vp1.height));
+  const vp = page.getViewport({scale:v});
+  const cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+  const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+  await page.render({canvasContext:cx, viewport:vp}).promise;
+  Object.assign(src, {pageIndex:idx, page, base:cv, W:vp1.width, H:vp1.height, view:page.view, rotate:(page.rotate || 0) % 360});
+}
+
+/* ---------- calibration UI ---------- */
+function setupCalibModes(){
+  const t = st.src && st.src.type;
+  document.querySelector('[data-mode=origscale]').classList.toggle('hidden', t !== 'pdf');
+  document.querySelector('[data-mode=units]').classList.toggle('hidden', t !== 'dxf');
+  if(t === 'dxf'){ st.dxfUnit = st.src.detectedUnit || 'mm'; $('dxfUnit').value = st.dxfUnit; setCalibMode('units'); }
+  else setCalibMode('points');
+}
+function setCalibMode(m){
+  st.calibMode = m;
+  setSeg('calibModes', m);
+  document.querySelectorAll('[data-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.pane !== m));
+  refresh();
+}
+function calibStatus(){
+  const el = $('calibStatus'), s = st.src;
+  if(!s){ setStatus(el, ''); return; }
+  const f = mmPerUnit();
+  if(!f){
+    const msg = {points:'ยังไม่ได้ปรับเทียบ — กด “เริ่มวัด 2 จุด” แล้วคลิกบนแบบ', origscale:'กรอกสเกลเดิมของ PDF', units:'เลือกหน่วย'}[st.calibMode];
+    setStatus(el, msg, 'warn'); return;
+  }
+  const rw = s.W*f, rh = s.H*f;
+  let txt = `✔ ขนาดจริงของแบบทั้งหมด ≈ ${fmtLen(rw)} × ${fmtLen(rh)}`;
+  if(st.calibMode === 'units' && s.detectedUnit) txt += ` (ไฟล์ระบุหน่วยเป็น ${s.detectedUnit})`;
+  const big = Math.max(rw, rh);
+  if(big > 2e6 || big < 50) setStatus(el, txt + ' — ค่าดูผิดปกติ ลองตรวจหน่วย/ระยะอีกครั้ง', 'warn');
+  else setStatus(el, txt, 'ok');
+}
+
+/* ---------- layout ---------- */
+function layout(){
+  const s = st.src, mpu = mmPerUnit(), S = getScale();
+  if(!s || !mpu || !S) return null;
+  const c = st.crop || {x:0, y:0, w:s.W, h:s.H};
+  const k = mpu / S;
+  const cw = c.w*k, ch = c.h*k;
+  const P = getPaper(), m = Math.max(0, num('margin', 10)), F = $('showInfo').checked ? FOOTER_MM : 0, tiling = $('tiling').checked;
+  const mk = (pw, ph, orient) => {
+    const aw = pw - 2*m, ah = ph - 2*m - F;
+    if(aw < 20 || ah < 20) return null;
+    const fit = cw <= aw + 0.01 && ch <= ah + 0.01;
+    let nx = 1, ny = 1;
+    if(tiling){ nx = Math.max(1, Math.ceil(cw/aw - 1e-4)); ny = Math.max(1, Math.ceil(ch/ah - 1e-4)); }
+    return {pw, ph, aw, ah, nx, ny, n:nx*ny, fit, orient};
+  };
+  const lo = Math.min(P.w, P.h), hi = Math.max(P.w, P.h);
+  const por = mk(lo, hi, 'portrait'), lan = mk(hi, lo, 'landscape');
+  const o = getOrient();
+  let L;
+  if(o === 'portrait') L = por;
+  else if(o === 'landscape') L = lan;
+  else if(!por || !lan) L = por || lan;
+  else if(por.fit !== lan.fit) L = por.fit ? por : lan;
+  else if(por.n !== lan.n) L = por.n < lan.n ? por : lan;
+  else L = cw >= ch ? lan : por;
+  if(!L) return {error:'ขอบกระดาษกว้างเกินไปสำหรับกระดาษขนาดนี้'};
+  const opts = [por, lan].filter(Boolean);
+  const Sreq = Math.min(...opts.map(q => Math.max(c.w*mpu/q.aw, c.h*mpu/q.ah)));
+  const Sfit = SCALES.find(v => v >= Sreq - 1e-9);
+  const paperFit = ['A4','A3','A2','A1','A0'].find(key => {
+    const [a, b] = PAPERS[key], t = (pw, ph) => cw <= pw - 2*m + 0.01 && ch <= ph - 2*m - F + 0.01;
+    return t(a, b) || t(b, a);
+  });
+  return {...L, c, k, cw, ch, gx:(L.nx*L.aw - cw)/2, gy:(L.ny*L.ah - ch)/2, m, F, S, mpu, Sreq, Sfit, paperFit, paperName:P.name};
+}
+const sheetOrigin = (L, i, j) => ({x: L.m + L.gx - i*L.aw, y: L.m + L.gy - j*L.ah});
+
+function layoutStatus(L){
+  const el = $('layoutInfo');
+  if(!st.src){ setStatus(el, 'เลือกไฟล์แบบก่อน', ''); return; }
+  if(!L){ setStatus(el, 'ปรับเทียบขนาดจริง (ข้อ 2) และใส่สเกล (ข้อ 3) ก่อน', 'warn'); return; }
+  if(L.error){ setStatus(el, L.error, 'err'); return; }
+  const orient = L.orient === 'portrait' ? 'แนวตั้ง' : 'แนวนอน';
+  let t = `ขนาดแบบบนกระดาษ ${fmtNum(L.cw)} × ${fmtNum(L.ch)} มม. ที่สเกล 1:${fmtNum(L.S)}\n`;
+  let kind = 'ok';
+  if(L.fit) t += `✔ พอดี ${L.paperName} ${orient} 1 แผ่น`;
+  else if(L.n > 1){
+    t += `ต้องใช้ ${L.paperName} ${orient} ${L.n} แผ่น (${L.nx} × ${L.ny}) แล้วนำมาต่อกัน`; kind = 'warn';
+  } else { t += `⚠ แบบใหญ่กว่ากระดาษ ส่วนที่เกินจะถูกตัดออก`; kind = 'err'; }
+  if(!L.fit){
+    if(L.Sfit) t += `\nถ้าอยากได้แผ่นเดียว: ใช้สเกล 1:${L.Sfit}`;
+    if(L.paperFit && L.paperFit !== L.paperName) t += `${L.Sfit ? ' หรือ' : '\nถ้าอยากได้แผ่นเดียว:'} ใช้กระดาษ ${L.paperFit} ที่สเกลเดิม`;
+  }
+  el.style.whiteSpace = 'pre-line';
+  setStatus(el, t, kind);
+}
+
+/* ---------- source drawing (shared by viewer & preview) ---------- */
+function drawSource(ctx, pxPerUnit){
+  const s = st.src;
+  if(s.type === 'dxf'){
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, s.W, s.H);
+    ctx.strokeStyle = '#111'; ctx.lineWidth = Math.max(0.6, Math.min(1.2, pxPerUnit*0.3)) / pxPerUnit;
+    ctx.lineJoin = 'round'; ctx.stroke(s.path);
+  } else {
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(s.base, 0, 0, s.W, s.H);
+  }
+}
+
+/* ---------- viewer ---------- */
+const cv = $('view'), ctx = cv.getContext('2d');
+let dpr = 1;
+function resizeView(){
+  dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(cv.clientWidth*dpr); cv.height = Math.round(cv.clientHeight*dpr);
+  drawView();
+}
+function fitView(){
+  if(!st.src) return;
+  const w = cv.clientWidth, h = cv.clientHeight, s = Math.min(w/st.src.W, (h - 50)/st.src.H)*0.92;
+  st.view = {s, ox:(w - st.src.W*s)/2, oy:(h - st.src.H*s)/2 + 18};
+  drawView();
+}
+const toUnit = e => { const r = cv.getBoundingClientRect(); return {x:(e.clientX - r.left - st.view.ox)/st.view.s, y:(e.clientY - r.top - st.view.oy)/st.view.s}; };
+const toScr = p => ({x:p.x*st.view.s + st.view.ox, y:p.y*st.view.s + st.view.oy});
+function ortho(a, b){ return Math.abs(b.x - a.x) > Math.abs(b.y - a.y) ? {x:b.x, y:a.y} : {x:a.x, y:b.y}; }
+
+function drawView(){
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cv.clientWidth, cv.clientHeight);
+  const s = st.src; if(!s) return;
+  const v = st.view;
+  ctx.save(); ctx.translate(v.ox, v.oy); ctx.scale(v.s, v.s);
+  ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 12; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, s.W, s.H); ctx.shadowBlur = 0;
+  drawSource(ctx, v.s);
+  ctx.restore();
+
+  const rect = st.dragRect ? normRect(st.dragRect) : st.crop;
+  if(rect){
+    const a = toScr(rect), b = toScr({x:rect.x + rect.w, y:rect.y + rect.h});
+    ctx.fillStyle = 'rgba(0,0,0,.45)';
+    ctx.beginPath(); ctx.rect(0, 0, cv.clientWidth, cv.clientHeight); ctx.rect(a.x, a.y, b.x - a.x, b.y - a.y); ctx.fill('evenodd');
+    ctx.strokeStyle = '#ff8a4c'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]); ctx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y); ctx.setLineDash([]);
+  }
+  if(st.calib && st.calibMode === 'points' && (s.type !== 'pdf' || st.calib.page === s.pageIndex))
+    drawDim(st.calib.a, st.calib.b, '#22a35a', fmtLen(dist(st.calib.a, st.calib.b)*st.calib.factor));
+  if(st.pending) drawDim(st.pending[0], st.pending[1], '#ff8a4c', 'ใส่ระยะจริงทางซ้าย');
+  if(st.measure){
+    const f = mmPerUnit();
+    drawDim(st.measure[0], st.measure[1], '#3b82f6', f ? fmtLen(dist(st.measure[0], st.measure[1])*f) : 'ยังไม่ได้ปรับเทียบ');
+  }
+  if(st.pts.length === 1 && st.hover){
+    const b = st.shift ? ortho(st.pts[0], st.hover) : st.hover;
+    const f = mmPerUnit();
+    drawDim(st.pts[0], b, st.tool === 'calib' ? '#ff8a4c' : '#3b82f6', st.tool === 'measure' && f ? fmtLen(dist(st.pts[0], b)*f) : '');
+  }
+}
+function drawDim(a, b, color, label){
+  const A = toScr(a), B = toScr(b);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
+  for(const P of [A, B]){ ctx.beginPath(); ctx.arc(P.x, P.y, 4, 0, 7); ctx.fill(); }
+  if(label){
+    ctx.font = '600 13px "IBM Plex Sans Thai", sans-serif';
+    const w = ctx.measureText(label).width + 14, mx = (A.x + B.x)/2, my = (A.y + B.y)/2 - 16;
+    ctx.fillRect(mx - w/2, my - 11, w, 22);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, mx, my);
+  }
+}
+const normRect = r => {
+  const s = st.src;
+  const x0 = Math.max(0, Math.min(r.x0, r.x1)), y0 = Math.max(0, Math.min(r.y0, r.y1));
+  const x1 = Math.min(s.W, Math.max(r.x0, r.x1)), y1 = Math.min(s.H, Math.max(r.y0, r.y1));
+  return {x:x0, y:y0, w:Math.max(0, x1 - x0), h:Math.max(0, y1 - y0)};
+};
+
+const HINTS = {
+  pan:'',
+  calib:'คลิกจุดที่ 1 บนแบบ (Shift = ล็อกแนวตรง · ลากเพื่อเลื่อน · Esc = ยกเลิก)',
+  measure:'คลิก 2 จุดเพื่อวัดระยะจริง',
+  crop:'ลากกรอบรอบส่วนที่ต้องการพิมพ์',
+};
+function setTool(t){
+  st.tool = t; st.pts = [];
+  document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
+  $('btnCalib').classList.toggle('on', t === 'calib'); $('btnMeasure').classList.toggle('on', t === 'measure'); $('btnCrop').classList.toggle('on', t === 'crop');
+  cv.style.cursor = t === 'pan' ? 'grab' : 'crosshair';
+  $('toolHint').textContent = st.src ? HINTS[t] : '';
+  drawView();
+}
+function onClick(u, shift){
+  if(st.tool !== 'calib' && st.tool !== 'measure') return;
+  if(st.pts.length === 1 && shift) u = ortho(st.pts[0], u);
+  st.pts.push(u);
+  if(st.pts.length === 1){ $('toolHint').textContent = 'คลิกจุดที่ 2'; return; }
+  const [a, b] = st.pts; st.pts = [];
+  if(dist(a, b) === 0) return;
+  if(st.tool === 'calib'){
+    st.pending = [a, b];
+    $('calibInput').classList.remove('hidden');
+    setCalibMode('points');
+    setTool('pan');
+    $('calibLen').focus();
+  } else {
+    st.measure = [a, b];
+    const f = mmPerUnit();
+    $('measureOut').textContent = f ? '= ' + fmtLen(dist(a, b)*f) : 'ปรับเทียบก่อน';
+    $('toolHint').textContent = HINTS.measure;
+  }
+}
+let drag = null;
+cv.addEventListener('pointerdown', e => {
+  if(!st.src) return;
+  cv.setPointerCapture(e.pointerId);
+  const u = toUnit(e);
+  drag = {x:e.clientX, y:e.clientY, ox:st.view.ox, oy:st.view.oy, moved:false, button:e.button};
+  if(st.tool === 'crop' && e.button === 0){ drag.crop = true; st.dragRect = {x0:u.x, y0:u.y, x1:u.x, y1:u.y}; }
+  if(st.tool === 'pan') cv.style.cursor = 'grabbing';
+});
+cv.addEventListener('pointermove', e => {
+  if(!st.src) return;
+  st.hover = toUnit(e); st.shift = e.shiftKey;
+  if(drag){
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if(Math.hypot(dx, dy) > 4) drag.moved = true;
+    if(drag.crop){ st.dragRect.x1 = st.hover.x; st.dragRect.y1 = st.hover.y; }
+    else if(drag.moved){ st.view.ox = drag.ox + dx; st.view.oy = drag.oy + dy; }
+  }
+  drawView();
+});
+cv.addEventListener('pointerup', e => {
+  if(!drag) return;
+  const d = drag; drag = null;
+  if(st.tool === 'pan') cv.style.cursor = 'grab';
+  if(d.crop){
+    const r = normRect(st.dragRect); st.dragRect = null;
+    if(r.w*st.view.s > 8 && r.h*st.view.s > 8){ st.crop = r; setTool('pan'); }
+    refresh();
+  } else if(!d.moved && d.button === 0) onClick(toUnit(e), e.shiftKey);
+  drawView();
+});
+cv.addEventListener('wheel', e => {
+  if(!st.src) return;
+  e.preventDefault();
+  const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  const f = Math.exp(-e.deltaY*(e.ctrlKey ? 0.01 : 0.0015));
+  const v = st.view;
+  v.ox = mx - (mx - v.ox)*f; v.oy = my - (my - v.oy)*f; v.s *= f;
+  drawView();
+}, {passive:false});
+window.addEventListener('keydown', e => {
+  if(e.key === 'Escape'){ st.pts = []; st.dragRect = null; setTool('pan'); }
+  if(e.key === 'Shift'){ st.shift = true; drawView(); }
+});
+window.addEventListener('keyup', e => { if(e.key === 'Shift'){ st.shift = false; drawView(); } });
+
+/* ---------- preview ---------- */
+const pv = $('preview'), pctx = pv.getContext('2d');
+function drawPreview(L){
+  const d = window.devicePixelRatio || 1, W = pv.clientWidth, H = pv.clientHeight;
+  pv.width = Math.round(W*d); pv.height = Math.round(H*d);
+  pctx.setTransform(d, 0, 0, d, 0, 0); pctx.clearRect(0, 0, W, H);
+  const muted = getComputedStyle(document.documentElement).getPropertyValue('--muted');
+  if(!L || L.error){
+    pctx.fillStyle = muted; pctx.font = '13px "IBM Plex Sans Thai", sans-serif'; pctx.textAlign = 'center';
+    pctx.fillText('ตัวอย่างกระดาษจะแสดงที่นี่', W/2, H/2); return;
+  }
+  const gap = 6, pad = 12;
+  const p = Math.min((W - 2*pad - gap*(L.nx - 1)) / (L.nx*L.pw), (H - 2*pad - gap*(L.ny - 1)) / (L.ny*L.ph));
+  const totW = L.nx*L.pw*p + gap*(L.nx - 1), totH = L.ny*L.ph*p + gap*(L.ny - 1);
+  const x0 = (W - totW)/2, y0 = (H - totH)/2;
+  const many = L.n > 80;
+  for(let j = 0; j < L.ny; j++) for(let i = 0; i < L.nx; i++){
+    const sx = x0 + i*(L.pw*p + gap), sy = y0 + j*(L.ph*p + gap);
+    pctx.fillStyle = '#fff'; pctx.shadowColor = 'rgba(0,0,0,.25)'; pctx.shadowBlur = 4; pctx.fillRect(sx, sy, L.pw*p, L.ph*p); pctx.shadowBlur = 0;
+    const ax = sx + L.m*p, ay = sy + L.m*p, aw = L.aw*p, ah = L.ah*p;
+    if(!many){
+      const o = sheetOrigin(L, i, j);
+      pctx.save();
+      pctx.beginPath(); pctx.rect(ax, ay, aw, ah); pctx.clip();
+      pctx.beginPath(); pctx.rect(sx + o.x*p, sy + o.y*p, L.cw*p, L.ch*p); pctx.clip();
+      pctx.translate(sx + o.x*p, sy + o.y*p); pctx.scale(p*L.k, p*L.k); pctx.translate(-L.c.x, -L.c.y);
+      drawSource(pctx, p*L.k);
+      pctx.restore();
+    }
+    pctx.strokeStyle = 'rgba(181,70,26,.6)'; pctx.setLineDash([3, 3]); pctx.lineWidth = 1; pctx.strokeRect(ax, ay, aw, ah); pctx.setLineDash([]);
+    if(L.F){ pctx.fillStyle = '#ddd'; pctx.fillRect(ax, ay + ah + 1*p, Math.min(aw, 100*p), Math.max(1, 1.5*p)); }
+  }
+  if(many){ pctx.fillStyle = '#b5461a'; pctx.font = '600 13px "IBM Plex Sans Thai", sans-serif'; pctx.textAlign = 'center'; pctx.fillText(`${L.n} แผ่น`, W/2, H/2); }
+}
+
+/* ---------- PDF export ---------- */
+function niceLen(maxMm){
+  const e = Math.pow(10, Math.floor(Math.log10(maxMm)));
+  for(const f of [5, 2.5, 2, 1]) if(f*e <= maxMm) return f*e;
+  return e;
+}
+function realLabel(mm){
+  if(mm >= 1000) return fmtNum(mm/1000) + ' m';
+  if(mm >= 10) return fmtNum(mm/10) + ' cm';
+  return fmtNum(mm) + ' mm';
+}
+function drawRuler(page, font, x, y, len, vertical){
+  const {rgb} = PDFLib, k = MM2PT, black = rgb(0, 0, 0);
+  const L = (x1, y1, x2, y2, t) => page.drawLine({start:{x:x1, y:y1}, end:{x:x2, y:y2}, thickness:t, color:black});
+  if(!vertical) L(x, y, x + len*k, y, 0.5); else L(x, y, x, y - len*k, 0.5);
+  for(let mm = 0; mm <= len; mm++){
+    const h = (mm % 10 === 0 ? 3 : mm % 5 === 0 ? 2 : 1)*k;
+    if(!vertical) L(x + mm*k, y, x + mm*k, y + h, mm % 10 ? 0.25 : 0.5);
+    else L(x, y - mm*k, x + h, y - mm*k, mm % 10 ? 0.25 : 0.5);
+    if(mm % 10 === 0 && (len <= 100 || mm % 50 === 0)){
+      const t = String(mm); const tw = font.widthOfTextAtSize(t, 5);
+      if(!vertical) page.drawText(t, {x:x + mm*k - tw/2, y:y + 3.6*k, size:5, font});
+      else page.drawText(t, {x:x + 3.8*k, y:y - mm*k - 1.6, size:5, font});
+    }
+  }
+}
+function drawFooter(page, fonts, L, i, j, PH){
+  const {rgb} = PDFLib, k = MM2PT, black = rgb(0, 0, 0);
+  const left = L.m*k, top = PH - (L.m + L.ah)*k, w = L.aw*k;
+  page.drawLine({start:{x:left, y:top - 1*k}, end:{x:left + w, y:top - 1*k}, thickness:0.4, color:black});
+  const sheet = L.n > 1 ? `   SHEET ${j*L.nx + i + 1}/${L.n} (ROW ${j+1}, COL ${i+1})` : '';
+  page.drawText(`SCALE 1:${fmtNum(L.S)}`, {x:left, y:top - 5*k, size:9, font:fonts.bold});
+  const sub = `${L.paperName} ${L.orient.toUpperCase()}${sheet}   ${ascii(st.src.name)}`;
+  page.drawText(sub.slice(0, 120), {x:left + fonts.bold.widthOfTextAtSize(`SCALE 1:${fmtNum(L.S)}`, 9) + 10, y:top - 5*k, size:6.5, font:fonts.reg});
+  const warn = 'PRINT AT 100% / ACTUAL SIZE - NOT "FIT TO PAGE"';
+  const ww = fonts.reg.widthOfTextAtSize(warn, 6);
+  if(ww < w*0.45) page.drawText(warn, {x:left + w - ww, y:top - 5*k, size:6, font:fonts.reg});
+
+  // check ruler
+  const R = L.aw >= 160 ? 100 : 50;
+  const ry = top - 13*k;
+  drawRuler(page, fonts.reg, left, ry, R, false);
+  page.drawText(`CHECK: must measure ${R} mm`, {x:left, y:ry - 2.6*k, size:5.5, font:fonts.reg});
+
+  // scale bar
+  const avail = Math.min(80, L.aw - R - 25);
+  if(avail < 15) return;
+  const real = niceLen(avail*L.S), len = real / L.S, bx = left + w - len*k, by = ry;
+  const seg = 5, sh = 1.6*k;
+  for(let s = 0; s < seg; s++){
+    page.drawRectangle({x:bx + s*len*k/seg, y:by, width:len*k/seg, height:sh, color:s % 2 ? rgb(1, 1, 1) : black, borderColor:black, borderWidth:0.4});
+  }
+  const lab = (t, xx) => { const tw = fonts.reg.widthOfTextAtSize(t, 5.5); page.drawText(t, {x:xx - tw/2, y:by + sh + 1.2*k, size:5.5, font:fonts.reg}); };
+  lab('0', bx); lab(realLabel(real/2), bx + len*k/2); lab(realLabel(real), bx + len*k);
+  const cap = `SCALE BAR 1:${fmtNum(L.S)}`, cw = fonts.reg.widthOfTextAtSize(cap, 5.5);
+  page.drawText(cap, {x:bx + len*k - cw, y:by - 2.6*k, size:5.5, font:fonts.reg});
+}
+function drawTileMarks(page, L, PW, PH){
+  const {rgb} = PDFLib, k = MM2PT, c = rgb(0.4, 0.4, 0.4);
+  const x0 = L.m*k, x1 = (L.m + L.aw)*k, yT = PH - L.m*k, yB = PH - (L.m + L.ah)*k, d = Math.min(L.m, 8)*k;
+  if(d < 1) return;
+  for(const x of [x0, x1]) for(const y of [yT, yB]){
+    page.drawLine({start:{x, y:y + (y === yT ? 0 : -d)}, end:{x, y:y + (y === yT ? d : 0)}, thickness:0.3, color:c});
+    page.drawLine({start:{x:x + (x === x0 ? -d : 0), y}, end:{x:x + (x === x0 ? 0 : d), y}, thickness:0.3, color:c});
+  }
+}
+async function renderPdfRaster(kpt){
+  const s = st.src;
+  const v = Math.max(1, Math.min(kpt*250/72, 8000/Math.max(s.W, s.H)));
+  const vp = s.page.getViewport({scale:v});
+  const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+  await s.page.render({canvasContext:x, viewport:vp}).promise;
+  return canvasPng(c);
+}
+const canvasPng = c => new Promise(res => c.toBlob(b => b.arrayBuffer().then(a => res(new Uint8Array(a))), 'image/png'));
+function dxfPathFor(L, ux0, uy0, ux1, uy1){
+  const s = st.src, f = Math.pow(10, Math.ceil(Math.log10(1e6/Math.max(s.W, s.H))));
+  const r = v => Math.round(v*f)/f;
+  const parts = [];
+  s.polys.forEach((p, idx) => {
+    const b = s.boxes[idx];
+    if(b[2] < ux0 || b[0] > ux1 || b[3] < uy0 || b[1] > uy1) return;
+    parts.push('M' + r(p[0]) + ' ' + r(p[1]));
+    for(let q = 2; q < p.length; q += 2) parts.push('L' + r(p[q]) + ' ' + r(p[q+1]));
+  });
+  return parts.join('');
+}
+
+async function exportPDF(){
+  const L = layout(); if(!L || L.error) return;
+  const btn = $('btnExport'), old = btn.textContent;
+  btn.disabled = true; btn.textContent = 'กำลังสร้าง PDF…';
+  try{
+    const {PDFDocument, StandardFonts, rgb, pushGraphicsState, popGraphicsState, concatTransformationMatrix, rectangle, clip, endPath} = PDFLib;
+    const doc = await PDFDocument.create();
+    doc.setTitle(`${ascii(st.src.name)} - 1:${fmtNum(L.S)}`);
+    const fonts = {reg: await doc.embedFont(StandardFonts.Helvetica), bold: await doc.embedFont(StandardFonts.HelveticaBold)};
+    const s = st.src, k = MM2PT, kpt = L.k*k, comp = getComp();
+    let drawSrc;
+    const imgDraw = img => (page, X, Y) => page.drawImage(img, {x:X, y:Y - s.H*kpt, width:s.W*kpt, height:s.H*kpt});
+    if(s.type === 'pdf'){
+      let emb = null;
+      if(!s.rotate){
+        try{
+          const srcDoc = await PDFDocument.load(s.bytes, {ignoreEncryption:true});
+          const [l, b, r, t] = s.view;
+          emb = await doc.embedPage(srcDoc.getPage(s.pageIndex), {left:l, bottom:b, right:r, top:t});
+        }catch(err){ console.warn('vector embed failed, using raster', err); }
+      }
+      if(emb) drawSrc = (page, X, Y) => page.drawPage(emb, {x:X, y:Y - s.H*kpt, width:s.W*kpt, height:s.H*kpt});
+      else drawSrc = imgDraw(await doc.embedPng(await renderPdfRaster(kpt)));
+    } else if(s.type === 'image'){
+      let img;
+      if(/jpe?g/i.test(s.mime || '') || /\.jpe?g$/i.test(s.name)) img = await doc.embedJpg(s.bytes);
+      else if(/png/i.test(s.mime || '') || /\.png$/i.test(s.name)) img = await doc.embedPng(s.bytes);
+      else { const c = document.createElement('canvas'); c.width = s.W; c.height = s.H; c.getContext('2d').drawImage(s.base, 0, 0); img = await doc.embedPng(await canvasPng(c)); }
+      drawSrc = imgDraw(img);
+    } else {
+      drawSrc = (page, X, Y, vis) => {
+        const path = dxfPathFor(L, ...vis);
+        if(path) page.drawSvgPath(path, {x:X, y:Y, scale:kpt, borderColor:rgb(0, 0, 0), borderWidth:0.35/kpt});
+      };
+    }
+    for(let j = 0; j < L.ny; j++) for(let i = 0; i < L.nx; i++){
+      const PW = L.pw*k, PH = L.ph*k;
+      const page = doc.addPage([PW, PH]);
+      page.pushOperators(pushGraphicsState(), concatTransformationMatrix(comp.x, 0, 0, comp.y, (1 - comp.x)*PW/2, (1 - comp.y)*PH/2));
+      const o = sheetOrigin(L, i, j);
+      page.pushOperators(pushGraphicsState(),
+        rectangle(L.m*k, PH - (L.m + L.ah)*k, L.aw*k, L.ah*k), clip(), endPath(),
+        rectangle(o.x*k, PH - (o.y + L.ch)*k, L.cw*k, L.ch*k), clip(), endPath());
+      // top-left of the whole source on this sheet, in PDF points
+      const X = o.x*k - L.c.x*kpt, Y = PH - o.y*k + L.c.y*kpt;
+      const vis = [L.c.x + (L.m - o.x)/L.k, L.c.y + (L.m - o.y)/L.k, L.c.x + (L.m + L.aw - o.x)/L.k, L.c.y + (L.m + L.ah - o.y)/L.k];
+      drawSrc(page, X, Y, vis);
+      page.pushOperators(popGraphicsState());
+      if(L.F) drawFooter(page, fonts, L, i, j, PH);
+      if(L.n > 1) drawTileMarks(page, L, PW, PH);
+      page.pushOperators(popGraphicsState());
+    }
+    const bytes = await doc.save();
+    const base = s.name.replace(/\.[^.]+$/, '');
+    await downloadBytes(bytes, `${base}_1-${fmtNum(L.S)}_${L.paperName}.pdf`);
+  }catch(err){
+    console.error(err);
+    alert('สร้าง PDF ไม่สำเร็จ: ' + (err.message || err));
+  }finally{
+    btn.textContent = old; btn.disabled = false;
+  }
+}
+
+async function exportTest(){
+  const {PDFDocument, StandardFonts, rgb} = PDFLib;
+  const P = getPaper(), k = MM2PT, pw = Math.min(P.w, P.h), ph = Math.max(P.w, P.h);
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica), bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const page = doc.addPage([pw*k, ph*k]), PH = ph*k;
+  const cx = pw/2;
+  page.drawText('PRINTER SCALE CHECK', {x:15*k, y:PH - 22*k, size:16, font:bold});
+  const lines = [
+    `Paper: ${P.name} (${fmtNum(P.w)} x ${fmtNum(P.h)} mm). Print at 100% / ACTUAL SIZE (never "Fit to page").`,
+    'Measure the two 100 mm rulers below with a real ruler and enter the values in the app.',
+  ];
+  lines.forEach((t, n) => page.drawText(t, {x:15*k, y:PH - (30 + n*5)*k, size:8, font}));
+  const ry = 60;
+  page.drawText('HORIZONTAL 100 mm', {x:(cx - 50)*k, y:PH - (ry - 8)*k, size:7, font:bold});
+  drawRuler(page, font, (cx - 50)*k, PH - ry*k, 100, false);
+  const vx = cx - 50, vy = ry + 20;
+  page.drawText('VERTICAL 100 mm', {x:(vx + 8)*k, y:PH - (vy + 50)*k, size:7, font:bold});
+  drawRuler(page, font, vx*k, PH - vy*k, 100, true);
+  page.drawRectangle({x:(cx + 5)*k, y:PH - (vy + 50)*k, width:50*k, height:50*k, borderColor:rgb(0, 0, 0), borderWidth:0.5});
+  page.drawText('50 x 50 mm', {x:(cx + 18)*k, y:PH - (vy + 27)*k, size:8, font});
+  await downloadBytes(await doc.save(), `printer-check_${P.name}.pdf`);
+}
+
+/* ---------- refresh ---------- */
+function refresh(){
+  calibStatus();
+  const L = layout();
+  layoutStatus(L);
+  drawPreview(L);
+  $('btnExport').disabled = !L || !!L.error;
+  const S = getScale();
+  document.querySelectorAll('#scaleChips button').forEach(b => b.classList.toggle('on', +b.dataset.v === S));
+  $('customWrap').classList.toggle('hidden', $('paper').value !== 'custom');
+  const c = getComp();
+  $('compInfo').textContent = (c.x !== 1 || c.y !== 1) ? `ชดเชย: แนวนอน ×${c.x.toFixed(4)} · แนวตั้ง ×${c.y.toFixed(4)} (ใช้กับไฟล์ PDF ที่ดาวน์โหลด)` : 'ยังไม่ได้ชดเชย (100 มม. = 100 มม.)';
+  const f = mmPerUnit();
+  $('cropInfo').textContent = st.crop ? `เลือกไว้ ${f ? fmtLen(st.crop.w*f) + ' × ' + fmtLen(st.crop.h*f) : 'บางส่วน'}` : 'พิมพ์ทั้งแบบ';
+  if(st.measure && f) $('measureOut').textContent = '= ' + fmtLen(dist(st.measure[0], st.measure[1])*f);
+  savePrefs();
+  drawView();
+}
+
+/* ---------- wiring ---------- */
+$('paper').innerHTML = Object.entries(PAPERS).map(([k, [w, h]]) => `<option value="${k}">${k} (${w} × ${h} มม.)</option>`).join('') + '<option value="custom">กำหนดเอง…</option>';
+$('paper').value = 'A3';
+$('scaleChips').innerHTML = CHIPS.map(v => `<button data-v="${v}">1:${v}</button>`).join('');
+setSeg('orientSeg', 'auto');
+loadPrefs();
+
+$('file').addEventListener('change', e => { if(e.target.files[0]) loadFile(e.target.files[0]); e.target.value = ''; });
+for(const el of [$('drop'), $('stage')]){
+  el.addEventListener('dragover', e => { e.preventDefault(); $('drop').classList.add('over'); });
+  el.addEventListener('dragleave', () => $('drop').classList.remove('over'));
+  el.addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('over'); if(e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); });
+}
+$('pageSel').addEventListener('change', async e => {
+  await loadPdfPage(st.src, +e.target.value);
+  st.crop = null; st.pending = null; st.measure = null;
+  fitView(); refresh();
+});
+document.querySelectorAll('#calibModes button').forEach(b => b.addEventListener('click', () => setCalibMode(b.dataset.mode)));
+document.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+$('btnCalib').addEventListener('click', () => { if(st.src) setTool(st.tool === 'calib' ? 'pan' : 'calib'); });
+$('btnMeasure').addEventListener('click', () => { if(st.src) setTool(st.tool === 'measure' ? 'pan' : 'measure'); });
+$('btnCrop').addEventListener('click', () => { if(st.src) setTool(st.tool === 'crop' ? 'pan' : 'crop'); });
+$('btnCropClear').addEventListener('click', () => { st.crop = null; refresh(); });
+$('btnFit').addEventListener('click', fitView);
+$('btnCalibOk').addEventListener('click', () => {
+  const v = parseFloat($('calibLen').value);
+  if(!st.pending || !(v > 0)){ $('calibLen').focus(); return; }
+  const [a, b] = st.pending, mm = v*UNIT_MM[$('calibUnit').value];
+  st.calib = {a, b, factor: mm/dist(a, b), page: st.src.pageIndex};
+  st.pending = null; $('calibInput').classList.add('hidden'); $('calibLen').value = '';
+  refresh();
+});
+$('calibLen').addEventListener('keydown', e => { if(e.key === 'Enter') $('btnCalibOk').click(); });
+$('origScale').addEventListener('input', e => { st.origScale = parseFloat(e.target.value); refresh(); });
+$('dxfUnit').addEventListener('change', e => { st.dxfUnit = e.target.value; refresh(); });
+$('scaleChips').addEventListener('click', e => { const v = e.target.dataset.v; if(v){ $('scaleIn').value = v; refresh(); } });
+document.querySelectorAll('#orientSeg button').forEach(b => b.addEventListener('click', () => { setSeg('orientSeg', b.dataset.v); refresh(); }));
+['scaleIn','paper','margin','showInfo','tiling','measX','measY','customW','customH'].forEach(id => $(id).addEventListener('input', refresh));
+$('btnExport').addEventListener('click', exportPDF);
+$('btnTest').addEventListener('click', exportTest);
+window.addEventListener('resize', () => { resizeView(); drawPreview(layout()); });
+resizeView();
+refresh();
+</script>
+</body>
+</html>
